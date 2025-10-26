@@ -1,0 +1,518 @@
+-- Serviços e variáveis principais
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+-- Parâmetros do float
+local floatHeight = 1
+local floatSize = 18
+local floatSpeed = 0.15
+
+-- Variáveis globais UI
+local screenGui, frame, openMenuButton, closeMenuButton, info
+local button, noclipButton, speedButton, antiHitButton, floatButton, wallFloatButton, floatStairButton
+local uicorner, openCorner, closeCorner, title, divider
+local optionY, stepY, buttonList
+
+-- Função DRAG universal
+local function makeDraggable(gui)
+    local dragging = false
+    local dragInput, mousePos, guiStartPos
+
+    gui.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            mousePos = input.Position
+            guiStartPos = gui.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+    gui.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            dragInput = input
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - mousePos
+            gui.Position = UDim2.new(
+                guiStartPos.X.Scale, math.max(0, guiStartPos.X.Offset + delta.X),
+                guiStartPos.Y.Scale, math.max(0, guiStartPos.Y.Offset + delta.Y)
+            )
+        end
+    end)
+end
+
+-- Função para criar/recriar toda a UI
+local function createUI()
+    if player.PlayerGui:FindFirstChild("TobHubUI") then
+        player.PlayerGui.TobHubUI:Destroy()
+    end
+
+    screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "TobHubUI"
+    screenGui.ResetOnSpawn = false
+    screenGui.Parent = player:WaitForChild("PlayerGui")
+
+    openMenuButton = Instance.new("TextButton")
+    openMenuButton.Name = "OpenMenuButton"
+    openMenuButton.Text = "Abrir Menu"
+    openMenuButton.Size = UDim2.new(0, 100, 0, 28)
+    openMenuButton.Position = UDim2.new(0, 10, 0, 10)
+    openMenuButton.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
+    openMenuButton.TextColor3 = Color3.fromRGB(255,255,255)
+    openMenuButton.Font = Enum.Font.GothamBold
+    openMenuButton.TextSize = 14
+    openMenuButton.Parent = screenGui
+    openCorner = Instance.new("UICorner")
+    openCorner.CornerRadius = UDim.new(0, 10)
+    openCorner.Parent = openMenuButton
+
+    frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 160, 0, 250)
+    frame.Position = UDim2.new(0, 10, 0, 46)
+    frame.AnchorPoint = Vector2.new(0, 0)
+    frame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+    frame.BorderSizePixel = 0
+    frame.Visible = false
+    frame.Parent = screenGui
+    frame.ClipsDescendants = true
+
+    uicorner = Instance.new("UICorner")
+    uicorner.CornerRadius = UDim.new(0, 10)
+    uicorner.Parent = frame
+
+    closeMenuButton = Instance.new("TextButton")
+    closeMenuButton.Name = "CloseMenuButton"
+    closeMenuButton.Text = "Fechar"
+    closeMenuButton.Size = UDim2.new(0, 65, 0, 22)
+    closeMenuButton.Position = UDim2.new(1, -75, 0, 6)
+    closeMenuButton.BackgroundColor3 = Color3.fromRGB(248, 113, 113)
+    closeMenuButton.TextColor3 = Color3.fromRGB(255,255,255)
+    closeMenuButton.Font = Enum.Font.GothamBold
+    closeMenuButton.TextSize = 13
+    closeMenuButton.Parent = frame
+    closeCorner = Instance.new("UICorner")
+    closeCorner.CornerRadius = UDim.new(0, 7)
+    closeCorner.Parent = closeMenuButton
+
+    title = Instance.new("TextLabel")
+    title.Text = "🛰️ Tob Hub"
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 15
+    title.TextColor3 = Color3.fromRGB(37, 99, 235)
+    title.BackgroundTransparency = 1
+    title.Size = UDim2.new(1, 0, 0, 20)
+    title.Position = UDim2.new(0, 0, 0, 0)
+    title.Parent = frame
+
+    info = Instance.new("TextLabel")
+    info.Text = "Clique para marcar sua posição."
+    info.Font = Enum.Font.Gotham
+    info.TextSize = 11
+    info.TextColor3 = Color3.fromRGB(200, 200, 200)
+    info.BackgroundTransparency = 1
+    info.Size = UDim2.new(1, -10, 0, 14)
+    info.Position = UDim2.new(0, 5, 0, 18)
+    info.Parent = frame
+
+    divider = Instance.new("Frame")
+    divider.Size = UDim2.new(1, -10, 0, 1)
+    divider.Position = UDim2.new(0, 5, 0, 36)
+    divider.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    divider.BorderSizePixel = 0
+    divider.Parent = frame
+
+    optionY = 40
+    stepY = 25
+    buttonList = {}
+
+    local function makeButton(txt, color)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(0.92, 0, 0, 18)
+        btn.Position = UDim2.new(0.04, 0, 0, optionY)
+        btn.BackgroundColor3 = color or Color3.fromRGB(37, 99, 235)
+        btn.Text = txt
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 11
+        btn.TextColor3 = Color3.fromRGB(255,255,255)
+        btn.AutoButtonColor = true
+        btn.Parent = frame
+        btn.ZIndex = 2
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 6)
+        corner.Parent = btn
+        optionY = optionY + stepY
+        table.insert(buttonList, btn)
+        return btn
+    end
+
+    button = makeButton("Marcar Posição", Color3.fromRGB(37, 99, 235))
+    noclipButton = makeButton("Noclip: OFF", Color3.fromRGB(248, 113, 113))
+    speedButton = makeButton("Speed Boost: OFF", Color3.fromRGB(34, 197, 94))
+    antiHitButton = makeButton("Anti Hit: OFF", Color3.fromRGB(255, 123, 0))
+    floatButton = makeButton("Float: OFF", Color3.fromRGB(222, 44, 44))
+    wallFloatButton = makeButton("Parar Barreira", Color3.fromRGB(255, 0, 0))
+    floatStairButton = makeButton("Float Escada", Color3.fromRGB(255, 215, 0))
+
+    makeDraggable(frame)
+    makeDraggable(openMenuButton)
+
+    openMenuButton.MouseButton1Click:Connect(function()
+        frame.Visible = true
+        openMenuButton.Visible = false
+    end)
+    closeMenuButton.MouseButton1Click:Connect(function()
+        frame.Visible = false
+        openMenuButton.Visible = true
+    end)
+end
+
+local markedCFrame, marked, noclipActive, noclipConn, speedActive = nil, false, false, nil, false
+local normalSpeed, boostedSpeed = 16, 50
+local antiHitActive, antiHitConnections = false, {}
+local floatActive, floatPart, wallFloatLocked = false, nil, false
+
+-- NOCLIP MELHORADO: apenas personagem, ignora acessórios/hats/tools
+local function setNoclip(state)
+    if noclipConn then
+        noclipConn:Disconnect()
+        noclipConn = nil
+    end
+    local function noclipStep()
+        local character = player.Character or player.CharacterAdded:Wait()
+        for _, part in ipairs(character:GetDescendants()) do
+            -- Só afeta partes do corpo do personagem, não acessórios/tools
+            if part:IsA("BasePart") and (not part:IsDescendantOf(game.Players)) and (not part.Parent:IsA("Accessory")) then
+                if part.CanCollide ~= not state then
+                    part.CanCollide = not state
+                end
+            end
+        end
+    end
+    if state then
+        noclipConn = RunService.Stepped:Connect(noclipStep)
+    else
+        noclipStep()
+    end
+end
+
+local function setSpeed(state)
+    local character = player.Character or player.CharacterAdded:Wait()
+    local humanoid = character:FindFirstChildWhichIsA("Humanoid")
+    if humanoid then
+        humanoid.WalkSpeed = state and boostedSpeed or normalSpeed
+    end
+end
+
+-- ANTI HIT ULTRA PROTEGIDO (igual resposta anterior)
+local function setAntiHit(state)
+    for _, conn in ipairs(antiHitConnections) do
+        if conn then pcall(function() conn:Disconnect() end) end
+    end
+    antiHitConnections = {}
+
+    local function clearBadForces(root)
+        for _, obj in ipairs(root:GetDescendants()) do
+            if obj:IsA("BodyVelocity") or obj:IsA("BodyAngularVelocity") or obj:IsA("BodyForce") or obj:IsA("VectorForce") then
+                pcall(function() obj:Destroy() end)
+            end
+        end
+    end
+
+    local function clearBadJoints(char)
+        for _, obj in ipairs(char:GetDescendants()) do
+            if obj:IsA("Weld") or obj:IsA("Motor6D") then
+                if obj.Part0 and obj.Part1 and (obj.Name:lower():find("rag") or obj.Name:lower():find("detach") or obj.Name:lower():find("break") or obj.Name:lower():find("loose")) then
+                    pcall(function() obj:Destroy() end)
+                end
+            end
+        end
+    end
+
+    local function isBlockingState(state)
+        local badStates = {
+            [Enum.HumanoidStateType.Physics] = true,
+            [Enum.HumanoidStateType.GettingUp] = true,
+            [Enum.HumanoidStateType.Ragdoll] = true,
+            [Enum.HumanoidStateType.FallingDown] = true,
+            [Enum.HumanoidStateType.Seated] = true,
+            [Enum.HumanoidStateType.PlatformStanding] = true,
+            [Enum.HumanoidStateType.Dead] = true,
+            [Enum.HumanoidStateType.Swimming] = true,
+            [Enum.HumanoidStateType.StrafingNoPhysics] = true,
+            [Enum.HumanoidStateType.Flying] = true,
+            [Enum.HumanoidStateType.Climbing] = true,
+            [Enum.HumanoidStateType.Freefall] = true,
+            [Enum.HumanoidStateType.Jumping] = false,
+            [Enum.HumanoidStateType.Running] = false,
+            [Enum.HumanoidStateType.Landed] = false
+        }
+        return badStates[state] == true
+    end
+
+    local function protect()
+        local character = player.Character or player.CharacterAdded:Wait()
+        local humanoid = character:FindFirstChildWhichIsA("Humanoid")
+        local root = character:FindFirstChild("HumanoidRootPart")
+        if not humanoid or not root then return end
+
+        table.insert(antiHitConnections, RunService.Heartbeat:Connect(function()
+            if antiHitActive then
+                root.Velocity = Vector3.zero
+                root.RotVelocity = Vector3.zero
+                if humanoid.PlatformStand then humanoid.PlatformStand = false end
+                if humanoid.Sit then humanoid.Sit = false end
+                if humanoid.Jump then humanoid.Jump = false end
+                if humanoid:GetState() == Enum.HumanoidStateType.Dead then
+                    humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+                end
+                clearBadForces(character)
+                clearBadJoints(character)
+                if root.CustomPhysicalProperties then
+                    root.CustomPhysicalProperties = PhysicalProperties.new(1,0.3,0.5)
+                end
+            end
+        end))
+
+        local function onStateChanged(_, new)
+            if isBlockingState(new) then
+                humanoid:ChangeState(Enum.HumanoidStateType.Running)
+                humanoid.PlatformStand = false
+                humanoid.Sit = false
+                humanoid.Jump = false
+            end
+        end
+        table.insert(antiHitConnections, humanoid.StateChanged:Connect(onStateChanged))
+
+        table.insert(antiHitConnections, humanoid:GetPropertyChangedSignal("PlatformStand"):Connect(function()
+            if humanoid.PlatformStand then humanoid.PlatformStand = false end
+        end))
+        table.insert(antiHitConnections, humanoid:GetPropertyChangedSignal("Sit"):Connect(function()
+            if humanoid.Sit then humanoid.Sit = false end
+        end))
+        table.insert(antiHitConnections, humanoid:GetPropertyChangedSignal("Jump"):Connect(function()
+            if humanoid.Jump then humanoid.Jump = false end
+        end))
+
+        local function blockAnim(anim)
+            local name = (anim.Name or ""):lower()
+            local id = tostring(anim.AnimationId or "")
+            if name:find("hit") or name:find("hurt") or name:find("knock") or name:find("fall") or name:find("ragdoll")
+            or name:find("freeze") or name:find("trip") or name:find("stun") or name:find("bleed") or name:find("pain")
+            or name:find("cripple") or id:find("hit") or id:find("hurt") or id:find("knock") or id:find("fall") or id:find("ragdoll")
+            or id:find("freeze") or id:find("trip") or id:find("stun") or id:find("bleed") or id:find("pain") or id:find("cripple")
+            then
+                pcall(function() anim:Stop() end)
+            end
+        end
+        local animator = humanoid:FindFirstChildOfClass("Animator")
+        if animator then
+            table.insert(antiHitConnections, animator.AnimationPlayed:Connect(blockAnim))
+            table.insert(antiHitConnections, animator.ChildAdded:Connect(function(child)
+                if child:IsA("AnimationTrack") then blockAnim(child) end
+            end))
+        end
+    end
+
+    if state then
+        protect()
+        table.insert(antiHitConnections, player.CharacterAdded:Connect(function()
+            wait(0.05)
+            protect()
+        end))
+        table.insert(antiHitConnections, player.CharacterAppearanceLoaded:Connect(function()
+            wait(0.05)
+            protect()
+        end))
+    end
+end
+
+local function createFloatPart(position)
+    local fp = Instance.new("Part")
+    fp.Size = Vector3.new(floatSize, floatHeight, floatSize)
+    fp.Anchored = true
+    fp.CanCollide = true
+    fp.Transparency = 0.3
+    fp.BrickColor = BrickColor.new("Bright red")
+    fp.Material = Enum.Material.Neon
+    fp.Name = "TobHubFloatPart"
+    fp.Parent = workspace
+    if position then
+        fp.Position = position
+    end
+    return fp
+end
+
+local function removeFloatPart()
+    if floatPart and floatPart.Parent then
+        floatPart:Destroy()
+        floatPart = nil
+    end
+end
+
+-- FLOAT MELHORADO: mantém exatamente debaixo do player, sem lag, usando CFrame
+local function updateFloatPart()
+    if not floatActive or not floatPart or wallFloatLocked then return end
+    local character = player.Character or player.CharacterAdded:Wait()
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if root then
+        local targetY = (root.Position.Y - (root.Size.Y/2) - (floatHeight/2) - 0.1)
+        local targetPos = Vector3.new(root.Position.X, targetY, root.Position.Z)
+        floatPart.Size = Vector3.new(floatSize, floatHeight, floatSize)
+        floatPart.CFrame = CFrame.new(floatPart.Position:Lerp(targetPos, floatSpeed))
+    end
+end
+
+local stairSteps, stairStepHeight, stairStepDistance = 12, 1.5, 3
+local stairStepSize = Vector3.new(floatSize, floatHeight, floatSize * 0.6)
+local stairParts = {}
+local function clearStair()
+    for _, part in ipairs(stairParts) do
+        if part and part.Parent then part:Destroy() end
+    end
+    stairParts = {}
+end
+local function createStair()
+    local character = player.Character or player.CharacterAdded:Wait()
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local forward = root.CFrame.LookVector.Unit
+    local basePos = root.Position + forward * 5
+    for i = 1, stairSteps do
+        local pos = basePos + forward * (i-1) * stairStepDistance + Vector3.new(0, i * stairStepHeight, 0)
+        local part = Instance.new("Part")
+        part.Size = stairStepSize
+        part.Anchored = true
+        part.CanCollide = true
+        part.Transparency = 0.3
+        part.BrickColor = BrickColor.new("Bright yellow")
+        part.Material = Enum.Material.Neon
+        part.Name = "TobHubStairPart"
+        part.CFrame = CFrame.new(pos, pos + forward)
+        part.Parent = workspace
+        table.insert(stairParts, part)
+    end
+end
+
+local function connectAllButtons()
+    button.MouseButton1Click:Connect(function()
+        local character = player.Character or player.CharacterAdded:Wait()
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not marked then
+            if root then
+                markedCFrame = root.CFrame
+                marked = true
+                button.Text = "Teleportar"
+                info.Text = "Posição marcada! Clique para teleportar."
+            else
+                info.Text = "Não foi possível marcar (sem HumanoidRootPart)."
+            end
+        else
+            if root and markedCFrame then
+                root.CFrame = markedCFrame
+                info.Text = "Teleportado!"
+            else
+                info.Text = "Não foi possível teleportar."
+            end
+            marked = false
+            button.Text = "Marcar Posição"
+            task.wait(1)
+            info.Text = "Clique para marcar sua posição."
+        end
+    end)
+    noclipButton.MouseButton1Click:Connect(function()
+        noclipActive = not noclipActive
+        if noclipActive then
+            noclipButton.Text = "Noclip: ON"
+            noclipButton.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+            setNoclip(true)
+        else
+            noclipButton.Text = "Noclip: OFF"
+            noclipButton.BackgroundColor3 = Color3.fromRGB(248, 113, 113)
+            setNoclip(false)
+        end
+    end)
+    speedButton.MouseButton1Click:Connect(function()
+        speedActive = not speedActive
+        if speedActive then
+            speedButton.Text = "Speed Boost: ON"
+            speedButton.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
+            setSpeed(true)
+        else
+            speedButton.Text = "Speed Boost: OFF"
+            speedButton.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+            setSpeed(false)
+        end
+    end)
+    antiHitButton.MouseButton1Click:Connect(function()
+        antiHitActive = not antiHitActive
+        if antiHitActive then
+            antiHitButton.Text = "Anti Hit: ON"
+            antiHitButton.BackgroundColor3 = Color3.fromRGB(37, 197, 235)
+            setAntiHit(true)
+            info.Text = "Anti hit ativado!"
+        else
+            antiHitButton.Text = "Anti Hit: OFF"
+            antiHitButton.BackgroundColor3 = Color3.fromRGB(255, 123, 0)
+            setAntiHit(false)
+            info.Text = "Clique para marcar sua posição."
+        end
+    end)
+    floatButton.MouseButton1Click:Connect(function()
+        floatActive = not floatActive
+        if floatActive then
+            floatButton.Text = "Float: ON"
+            floatButton.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+            wallFloatLocked = false
+            if not floatPart or not floatPart.Parent then
+                local character = player.Character or player.CharacterAdded:Wait()
+                local root = character and character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    floatPart = createFloatPart(root.Position - Vector3.new(0, (root.Size.Y/2) + (floatHeight/2) + 0.1, 0))
+                end
+            end
+            info.Text = "Float ativado!"
+        else
+            floatButton.Text = "Float: OFF"
+            floatButton.BackgroundColor3 = Color3.fromRGB(222, 44, 44)
+            info.Text = "Clique para marcar sua posição."
+        end
+    end)
+    wallFloatButton.MouseButton1Click:Connect(function()
+        if not floatPart or not floatPart.Parent then
+            info.Text = "Crie o Float antes!"
+            return
+        end
+        wallFloatLocked = not wallFloatLocked
+        if wallFloatLocked then
+            wallFloatButton.Text = "Barreira Parada"
+            wallFloatButton.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+            info.Text = "Barreira agora fica imóvel no ar."
+        else
+            wallFloatButton.Text = "Parar Barreira"
+            wallFloatButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+            info.Text = "Barreira voltará a seguir você."
+        end
+    end)
+    floatStairButton.MouseButton1Click:Connect(function()
+        createStair()
+        info.Text = "Escada criada à sua frente!"
+    end)
+end
+
+createUI()
+connectAllButtons()
+
+RunService.RenderStepped:Connect(function()
+    if floatActive and floatPart and not wallFloatLocked then
+        updateFloatPart()
+    end
+end)
+
+player.C
